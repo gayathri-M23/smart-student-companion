@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  }
+
+  body {
+    background-color: #f8fafc;
+    color: #0b1736;
+  }
+}
+
+@layer utilities {
+  .bg-hero-gradient {
+    background: radial-gradient(circle at 12% 20%, rgba(124, 58, 237, 0.16), transparent 42%),
+      radial-gradient(circle at 88% 15%, rgba(56, 189, 248, 0.22), transparent 40%),
+      linear-gradient(135deg, #070f24 0%, #0b1736 48%, #1e1b4b 100%);
+  }
+
+  .bg-soft-surface {
+    background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 50%, #f0f9ff 100%);
+  }
+
+  .text-gradient {
+    background: linear-gradient(135deg, #6d28d9 0%, #2563eb 55%, #0284c7 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .text-gradient-light {
+    background: linear-gradient(135deg, #ffffff 0%, #bae6fd 55%, #ddd6fe 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}
