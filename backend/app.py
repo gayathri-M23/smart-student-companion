@@ -1,3 +1,4 @@
+
 """Flask application entry point for Smart Student Companion."""
 
 import os
@@ -26,10 +27,18 @@ def create_app() -> Flask:
         "SSC_SECRET_KEY", "dev-only-change-in-production"
     )
 
-    allowed_origins = os.environ.get(
-        "SSC_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(",")
-    CORS(app, resources={r"/api/*": {"origins": allowed_origins}}, supports_credentials=True)
+    allowed_origins = [
+        origin.strip()
+        for origin in os.environ.get(
+            "SSC_CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+        ).split(",")
+        if origin.strip()
+    ]
+    CORS(
+        app,
+        resources={r"/api/*": {"origins": allowed_origins}},
+        supports_credentials=True,
+    )
 
     init_db()
 
@@ -62,6 +71,16 @@ def create_app() -> Flask:
                 "error": f"Server error: {type(err).__name__}: {err}",
             }
         ), 500
+
+    @app.route("/", methods=["GET", "HEAD"])
+    def root_check():
+        """Health check route for Render and root requests."""
+        return jsonify(
+            {
+                "status": "ok",
+                "service": "Smart Student Companion API",
+            }
+        ), 200
 
     @app.route("/api/health", methods=["GET"])
     def health_check():
