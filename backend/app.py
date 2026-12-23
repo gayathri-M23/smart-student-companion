@@ -1,10 +1,10 @@
-
 """Flask application entry point for Smart Student Companion."""
 
 import os
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from dotenv import load_dotenv
+from werkzeug.exceptions import HTTPException
 
 from database import init_db
 from routes.admin_routes import admin_bp
@@ -62,6 +62,13 @@ def create_app() -> Flask:
             response.headers["Cache-Control"] = "no-store"
         return response
 
+    @app.errorhandler(HTTPException)
+    def handle_http_exception(err):
+        """Return clean JSON for HTTP errors like 404 without traceback noise."""
+        if err.code == 404:
+            return jsonify({"error": "Not found"}), 404
+        return jsonify({"error": err.description}), err.code
+
     @app.errorhandler(Exception)
     def handle_unexpected_error(err):
         """Always return structured JSON on unexpected server errors."""
@@ -81,6 +88,11 @@ def create_app() -> Flask:
                 "service": "Smart Student Companion API",
             }
         ), 200
+
+    @app.route("/favicon.ico", methods=["GET", "HEAD"])
+    def favicon():
+        """Avoid 404 log noise for browser favicon requests."""
+        return "", 204
 
     @app.route("/api/health", methods=["GET"])
     def health_check():
