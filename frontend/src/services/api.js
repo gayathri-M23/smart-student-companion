@@ -1,10 +1,38 @@
 /**
  * API service layer for Smart Student Companion.
- * Uses relative /api paths proxied to the Flask backend in development.
+ * Uses relative /api paths proxied to the Flask backend in development,
+ * and falls back to the Render backend in production.
  */
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "/api";
+const DEFAULT_RENDER_API_BASE = "https://smart-student-companion-backend.onrender.com/api";
+
+function resolveApiBase() {
+  const rawBase =
+    import.meta.env.VITE_API_BASE_URL ||
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.DEV ? "/api" : DEFAULT_RENDER_API_BASE);
+
+  const cleaned = String(rawBase).trim().replace(/\/+$/, "");
+  if (!cleaned) return "/api";
+  if (cleaned === "/api" || cleaned.endsWith("/api")) return cleaned;
+  if (/^https?:\/\//i.test(cleaned)) return `${cleaned}/api`;
+  return cleaned;
+}
+
+const API_BASE = resolveApiBase();
 export const TOKEN_STORAGE_KEY = "ssc_auth_token";
+
+function normalizeErrorMessage(value, fallback) {
+  if (!value) return fallback;
+  if (typeof value === "string") return value;
+  if (typeof value?.error === "string") return value.error;
+  if (typeof value?.message === "string") return value.message;
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return fallback;
+  }
+}
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_STORAGE_KEY);
@@ -29,16 +57,18 @@ async function apiRequest(path, { method = "GET", body, token } = {}) {
     headers.Authorization = `Bearer ${activeToken}`;
   }
 
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+
   let response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    response = await fetch(`${API_BASE}${normalizedPath}`, {
       method,
       headers,
       body: body === undefined ? undefined : isFormData ? body : JSON.stringify(body),
     });
   } catch {
     const err = new Error(
-      "Cannot reach the server. Please make sure both the frontend ('npm run dev') and backend ('python app.py') are running, then refresh this page."
+      "Cannot reach the server. Please check your internet connection or backend deployment and refresh this page."
     );
     err.status = 0;
     err.fieldErrors = {};
@@ -56,11 +86,11 @@ async function apiRequest(path, { method = "GET", body, token } = {}) {
   }
 
   if (!response.ok) {
-    let message = data.error;
+    let message = normalizeErrorMessage(data.error ?? data.message ?? data, "");
     if (!message) {
       if (response.status >= 500 && !rawText.trim()) {
         message =
-          "Backend API server is not responding on port 5000. Please ensure 'python app.py' is running in the backend folder.";
+          "Backend API server is not responding. Please ensure the backend service is running.";
       } else {
         message = `Request failed with status ${response.status}.`;
       }
